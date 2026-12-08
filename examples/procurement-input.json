@@ -1,0 +1,19 @@
+{
+  "currency": "CNY",
+  "items": [
+    {
+      "name": "desk",
+      "quantity": 12,
+      "unitPrice": 245
+    },
+    {
+      "name": "chair",
+      "quantity": 12,
+      "unitPrice": 165
+    }
+  ],
+  "goodsDiscountPercent": 5,
+  "deliveryFee": 180,
+  "budget": 5000,
+  "note": "Fictional sample. Discount applies to goods only; delivery is not discounted. Prices already include applicable taxes."
+}

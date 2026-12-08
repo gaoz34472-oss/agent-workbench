@@ -1,0 +1,109 @@
+{
+  "status": "verified",
+  "recordedOn": "2026-12-08",
+  "version": "0.6.0-rc.1",
+  "fictional": true,
+  "humanAcceptance": "not_recorded",
+  "models": [
+    {
+      "role": "propose",
+      "provider": "antigravity-cli",
+      "model": "gemini-4-hydrogen",
+      "actualModel": "gemini-4-hydrogen",
+      "modelInfo": {
+        "requested": "gemini-4-hydrogen",
+        "actual": [
+          "gemini-4-hydrogen"
+        ],
+        "status": "resolved"
+      }
+    },
+    {
+      "role": "review",
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "actualModel": "gpt-6.2-sol",
+      "modelInfo": {
+        "requested": "gpt-6.2-sol",
+        "actual": [
+          "gpt-6.2-sol"
+        ],
+        "status": "resolved"
+      }
+    }
+  ],
+  "artifact": {
+    "goodsSubtotal": 4920,
+    "discount": 246,
+    "delivery": 180,
+    "total": 4854,
+    "remaining": 146,
+    "withinBudget": true
+  },
+  "review": {
+    "passed": true,
+    "criteria": [
+      {
+        "criterionId": "C1",
+        "met": true
+      },
+      {
+        "criterionId": "C2",
+        "met": true
+      },
+      {
+        "criterionId": "C3",
+        "met": true
+      },
+      {
+        "criterionId": "C4",
+        "met": true
+      }
+    ]
+  },
+  "executions": [
+    {
+      "type": "file",
+      "title": "读取虚构采购输入",
+      "titleEn": "Read fictional purchasing input",
+      "status": "passed"
+    },
+    {
+      "type": "calculate",
+      "title": "计算折后总价和运费",
+      "titleEn": "Evaluate arithmetic expression",
+      "status": "passed",
+      "log": "4854"
+    },
+    {
+      "type": "calculate",
+      "title": "计算预算剩余",
+      "titleEn": "Evaluate arithmetic expression",
+      "status": "passed",
+      "log": "146"
+    },
+    {
+      "type": "assert",
+      "title": "逐项核对 JSON 成果",
+      "titleEn": "Verify all six JSON fields",
+      "status": "passed"
+    },
+    {
+      "type": "native",
+      "title": "独立核验 · commandExecution",
+      "titleEn": "Codex native arithmetic command",
+      "status": "passed",
+      "exitCode": 0,
+      "log": "total=4854;remaining=146\r\ngoodsSubtotal=4920;discount=246;delivery=180;withinBudget=True\r\n"
+    }
+  ],
+  "calls": 2,
+  "elapsedMs": 33268,
+  "usage": {
+    "inputTokens": 31410,
+    "outputTokens": 957,
+    "totalTokens": 32367,
+    "cachedInputTokens": 19584,
+    "reasoningTokens": 305
+  }
+}

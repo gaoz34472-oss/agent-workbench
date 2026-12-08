@@ -1,0 +1,20 @@
+name: Bug report / 故障报告
+description: Report a reproducible problem without credentials or private project data.
+body:
+  - type: markdown
+    attributes:
+      value: 'Remove account names, keys, tokens, local paths and project contents before sharing logs. 请先删除账号、密钥、令牌、本机路径及私人项目内容。'
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result and actual result / 复现步骤、预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Workbench version, Windows version, Node version and provider / 版本及连接类型
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted error excerpt / 脱敏错误片段

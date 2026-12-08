@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6558e8"><title>Agent Workbench · 协作工作台</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/"><img src="/icon.svg" alt=""><span>Agent<br><strong>Workbench</strong></span><span class="version">0.6.0-rc.1</span></a>
+  <button class="new-project" id="new-project"><span>＋</span> 新建项目</button>
+  <nav aria-label="主导航"><button data-tab="project" class="nav active"><span>▦</span> 项目与分工</button><button data-tab="runs" class="nav"><span>◷</span> 运行记录 <b id="run-count">0</b></button><button data-tab="connections" class="nav"><span>⌘</span> 账号连接 <b id="connection-count">0/6</b></button></nav>
+  <div class="side-label">我的项目</div><div id="project-list" class="project-list"><p class="muted">尚未创建项目</p></div>
+  <div class="sidebar-bottom"><span class="local-dot"></span><div>本地工作空间<small>资料与记录保存在这台电脑</small></div></div>
+</aside>
+<main>
+  <header class="topbar"><div class="breadcrumb">工作空间 <span>/</span> <strong id="breadcrumb">项目与分工</strong></div><div class="top-meta"><span class="pill">个人版 · 本地运行</span><button id="help-button" class="text-button">使用说明</button></div></header>
+  <div id="notice" class="notice hidden" role="status"></div>
+  <p id="probe-status" class="probe-status hidden" role="status"></p>
+  <section id="project-view" class="view">
+    <div class="page-heading"><div><div class="eyebrow">MULTI-MODEL WORKSPACE</div><h1 id="project-heading">把想法，交给你的 AI 团队。</h1><p>定义目标，为每个角色选择模型，让方案在评审中不断完善。</p></div><div class="heading-mark" aria-hidden="true"><span>✦</span><i></i></div></div>
+    <div class="connection-strip" id="connection-strip"></div>
+    <section class="card onboarding"><div><span class="step-tag">START HERE</span><h2>第一次使用，从可核验的案例开始</h2><p>先查看采购核算的已录制结果，再连接账号、载入案例并运行自己的版本。</p><p class="muted">查看演示和载入草稿不调用模型。开始协作会使用所选账号额度。环境问题可双击 Diagnose.cmd 检查。</p></div><div class="actions"><a class="secondary small" href="/demo.html" target="_blank" rel="noopener">查看已录制演示 / Demo</a><button class="primary small" type="button" id="load-demo">载入采购核算案例</button></div></section>
+    <details class="card benchmark-setup">
+      <summary>从基准任务创建项目</summary>
+      <div class="form-row"><label>任务<select id="benchmark-case"></select></label>
+        <label>策略<select id="benchmark-strategy"><option value="single">单模型提案</option><option value="review">提案 + 评审</option><option value="improve">评审优化</option></select></label></div>
+      <p class="muted">载入会创建一份可编辑的新项目。点「开始协作」才会调用模型。更改目标、验收要求、参考资料或证据会移除基准标记。</p>
+      <button type="button" class="secondary small" id="load-benchmark">载入基准任务</button>
+    </details>
+    <form id="project-form">
+      <div class="editor-grid"><div class="editor-main">
+        <section class="card"><div class="card-heading"><div><span class="step-tag">01</span><h2>项目目标</h2></div><button type="button" class="text-button" id="example">填入示例</button></div>
+          <p class="benchmark-marker hidden" id="benchmark-marker"></p>
+          <label>项目名称<input id="title" maxlength="120" required placeholder="例如：设计一个个人知识管理方案"></label>
+          <label>你希望团队完成什么？<textarea id="goal" rows="5" required placeholder="说明背景、需要交付的成果、必须遵守的限制……"></textarea></label>
+          <label>验收要求<textarea id="criteria" rows="3" required placeholder="每行一条，例如：比较至少三种方案；给出执行步骤；明确待验证的假设。"></textarea></label>
+          <details class="references"><summary>添加参考资料 <span>可粘贴文字或导入文本文件</span></summary><textarea id="references" rows="5" maxlength="100000" placeholder="参考资料会发送给你选定的模型服务，请只添加本项目需要的内容。"></textarea><div class="file-row"><label class="file-button">导入 .txt / .md / .csv / .json<input id="reference-file" type="file" accept=".txt,.md,.csv,.json" multiple></label><span id="reference-count" class="muted">上限 100,000 字符</span></div></details>
+        </section>
+        <section class="card evidence-card"><div class="card-heading"><div><h2>标注证据</h2></div><button type="button" class="secondary small" id="add-evidence">＋ 添加证据</button></div>
+          <p class="muted">E 编号标记你提供的来源、测试记录或计算过程。实际执行结果另用 X 编号。</p>
+          <p class="muted" id="evidence-count"></p><div id="evidence-list"></div>
+        </section>
+        <section class="card execution-card">
+          <div class="card-heading"><div><h2>执行证据</h2></div></div>
+          <p class="muted">工作台按运行的配置快照执行下列工具并记录 X 编号，所选模型均可使用结果。保存配置会保存在本机，工具在运行时执行。</p>
+          <div class="file-row"><label class="file-button">上传工具输入文件<input id="input-files" type="file" accept=".txt,.md,.csv,.json" multiple></label><span id="input-files-count" class="muted"></span></div>
+          <p class="muted">UTF-8 文本（.txt、.md、.csv、.json），每个文件最多 100 KB，合计 250 KB。</p>
+          <ul id="input-files-list" class="input-files-list"></ul>
+          <div class="actions execution-presets" aria-label="添加执行工具">
+            <button class="secondary small" type="button" data-tool-preset="file">读取文件</button>
+            <button class="secondary small" type="button" data-tool-preset="fetch">获取公开资料</button>
+            <button class="secondary small" type="button" data-tool-preset="search">Crossref 学术书目</button>
+            <button class="secondary small" type="button" data-tool-preset="calculate">计算</button>
+            <button class="secondary small" type="button" data-tool-preset="assert">JSON 断言</button>
+            <button class="text-button" type="button" id="execution-example">加入示例文件和工具</button>
+          </div>
+          <label>工具配置 / JSON（最多 12 项）<textarea id="execution-tools" rows="6" spellcheck="false" aria-describedby="execution-tools-error" placeholder="[]"></textarea></label>
+          <p id="execution-tools-error" class="failure-detail hidden" role="status"></p>
+          <details><summary>配置字段说明</summary>
+            <ul class="muted">
+              <li>每项用 <code>title</code> 填标题，<code>type</code> 选工具。</li>
+              <li><code>file</code> 用 <code>fileId</code> 指定文件编号，可用 <code>query</code> 筛选匹配行。</li>
+              <li><code>fetch</code> 用 <code>url</code> 指定公开 HTTPS 地址。<code>search</code> 用 <code>query</code> 查询 Crossref 学术书目。</li>
+              <li><code>calculate</code> 用 <code>expression</code> 填算式，如 <code>40*18</code>。</li>
+              <li><code>assert</code> 用 <code>target</code> 指定 <code>artifact</code>（成果原文须为 JSON）或文件编号。<code>checks</code> 中的每项用 <code>path</code> 指定字段（如 <code>summary.total</code>），<code>op</code> 选 <code>equals</code>、<code>contains</code> 或 <code>exists</code>。前两种操作需要 <code>expected</code>。</li>
+            </ul>
+          </details>
+        </section>
+        <section class="card"><div class="card-heading"><div><span class="step-tag">02</span><h2>团队分工</h2></div><button type="button" class="secondary small" id="add-agent">＋ 添加 Agent</button></div><p class="section-hint">角色决定职责，模型可以自由搭配。每个 Agent 都可以有自己的任务指令。</p><div id="agents"></div></section>
+      </div>
+      <aside class="editor-options"><section class="card flow-card"><div class="card-heading"><div><span class="step-tag">03</span><h2>协作方式</h2></div></div>
+        <div class="mode-options">
+          <label class="mode-option"><input type="radio" name="mode" value="improve" checked><span><strong>评审优化</strong><small>生成 → 独立评审 → 修改 → 复核</small></span></label>
+          <label class="mode-option"><input type="radio" name="mode" value="compare"><span><strong>方案比较</strong><small>独立提案，使用同一标准评审</small></span></label>
+          <label class="mode-option"><input type="radio" name="mode" value="pipeline"><span><strong>分工流水线</strong><small>按团队顺序逐项交接成果</small></span></label>
+        </div>
+        <div class="divider"></div><label>最多评审轮数<select id="max-rounds"><option value="1">1 轮</option><option value="2">2 轮</option><option value="3" selected>3 轮</option><option value="4">4 轮</option><option value="5">5 轮</option></select></label>
+        <label>独立评审并发数<select id="max-concurrent-reviews"><option value="1">1 · 逐个评审</option><option value="2">最多 2 个</option><option value="3">最多 3 个</option></select></label>
+        <p class="muted">同一成果的独立评审可同时执行。写作和修改按顺序执行。</p>
+        <label>每轮修改前的讨论<select id="discussion-rounds"><option value="0">不讨论，直接修改</option><option value="1" selected>1 次往返</option><option value="2">2 次往返</option></select></label><p class="muted">评审者提问 → 作者回应 → 评审者确认修改要求。每次往返，每位未通过的评审者增加 2 次调用。</p><div class="form-row"><label>最多调用次数<input id="max-calls" type="number" min="1" max="60" value="20" required></label><label>时长上限 / 分钟<input id="timeout" type="number" min="1" max="180" value="30" required></label></div>
+        <details><summary>更多运行设置</summary>
+          <label>每步额外重试次数<input id="max-retries" type="number" min="0" max="2" value="1" required></label>
+          <p class="muted">仅在 API 明确返回 HTTP 429 或 503 时重试，每次尝试都计入调用次数和运行时长。</p>
+          <label>单次请求超时 / 秒<input id="request-timeout" type="number" min="10" max="600" value="180" required></label>
+          <label>已报告用量软上限 / token<input id="max-total-tokens" type="number" min="0" max="10000000" value="0" required aria-describedby="token-limit-note"></label>
+          <p class="muted" id="token-limit-note">填 0 表示关闭。每次请求前检查已报告总量，单次请求仍可能超出上限。服务未报告的实际用量及费用未知。</p>
+          <label>API 单次输出上限 / token<select id="max-output"><option value="4096">4,096</option><option value="8192" selected>8,192</option><option value="16384">16,384</option><option value="32768">32,768</option></select></label><p class="muted">适用于 Gemini API、DeepSeek API。CLI 由自身运行时控制输出。</p><label class="check-label"><input id="allow-write" type="checkbox"><span>允许 Codex 在此项目专属工作区创建和修改文件</span></label>
+        </details>
+        <div class="divider"></div>
+        <label class="check-label"><input id="codex-web-search" type="checkbox"><span>允许 Codex 搜索公开网页</span></label>
+        <label class="check-label"><input id="planning-enabled" type="checkbox"><span>先规划并执行子任务</span></label>
+        <div id="planning-fields" class="hidden">
+          <label>规划者<select id="planner-agent"></select></label>
+          <label>子任务并发上限<select id="max-concurrent-tasks"><option value="1">1 · 逐项执行</option><option value="2" selected>最多 2 项</option><option value="3">最多 3 项</option></select></label>
+          <p class="muted">增加 1 次规划和最多 8 次子任务模型调用。独立只读任务可并行，写入独占执行且只交给获得写入授权的 Codex。原协作流程随后汇总结果。</p>
+        </div>
+        <div class="workflow-note"><strong>每一次修改，都有迹可循。</strong><p>自动保存成果、评审与版本。达到轮数或调用上限时，保留现有结果。</p></div>
+        <button type="submit" class="primary full" id="run-project">开始协作 <span>▷</span></button><button type="button" class="secondary full" id="save-project">保存项目</button><p class="footnote">真实调用会使用对应账号的额度。</p>
+      </section></aside></div>
+    </form>
+  </section>
+  <section id="connections-view" class="view hidden"><div class="page-heading"><div><div class="eyebrow">YOUR AI TEAM</div><h1>连接你的模型账号</h1><p>使用官方连接方式。CLI 使用各自本机登录；API 使用独立 Key。可为每个角色选择模型。</p></div></div><div id="provider-cards" class="provider-grid"></div><div class="info-panel"><strong>凭据保存在本机</strong><p>Windows 下的 API Key 使用当前 Windows 用户的系统加密保存，浏览器不会回显 Key。CLI 复用各自已有登录，不接收账号密码。发送任务时，项目目标、参考资料和相关成果会传给所选服务。API 使用权限及额度以各服务商账号为准。</p></div></section>
+  <section id="runs-view" class="view hidden"><div class="page-heading"><div><div class="eyebrow">PROJECT ACTIVITY</div><h1>每一轮协作，都留有记录。</h1><p>查看团队进度、版本变化与评审问题，随时停止或继续失败的步骤。</p></div></div><details class="card benchmark-results"><summary>基准结果对照</summary><p class="muted">自动得分反映通过的固定规则数。整体质量由人工另行验收。</p><button class="secondary small" id="refresh-benchmarks" type="button">刷新结果</button><div id="benchmark-results"></div></details><div class="runs-layout"><div class="card runs-list-card"><h2>运行历史</h2><div id="runs-list"></div></div><div id="run-detail" class="run-detail"><div class="empty card"><span>◷</span><h2>准备开始第一次协作</h2><p>创建项目并分配模型后，进度与成果会显示在这里。</p><button class="primary" data-tab="project">配置项目</button></div></div></div></section>
+  <footer>Agent Workbench <span>·</span> 让不同的思考，共同完成一件事。</footer>
+</main>
+<template id="experiment-panel-template">
+  <details class="card experiment-panel" id="experiment-panel">
+    <summary>固定任务对比实验</summary>
+    <p class="muted">在同一实验内比较单模型提案、提案 + 评审和评审优化。评审通过即提前结束优化，讨论仅围绕未通过项。初始 3 项任务适合试跑，结论适用于本实验选定的任务和模型。</p>
+    <p class="muted">本实验固定资料、模型组合和权限。Codex 保留只读工具，工作台记录工具事件。实验关闭自定义执行工具、规划、联网搜索和文件写入。</p>
+    <form id="experiment-form">
+      <div class="form-row"><label>已保存的团队模板<select id="experiment-project" required></select></label>
+      <label>每任务重复次数<select id="experiment-repetitions"><option value="1">1 次</option><option value="2">2 次</option><option value="3">3 次</option></select></label></div>
+      <p class="muted">模板使用第一位提出者、第一位评审者及第一位修改者的已保存模型与指令。未配置修改者时由提出者兼任。</p>
+      <fieldset id="experiment-cases"><legend>固定任务</legend></fieldset>
+      <p id="experiment-preview" class="muted" aria-live="polite"></p>
+      <div class="actions"><button class="primary small" type="submit" id="create-experiment">创建实验草稿</button><button class="secondary small" type="button" id="refresh-experiments">刷新实验</button></div>
+    </form>
+    <div id="experiment-list"></div>
+  </details>
+</template>
+<dialog id="help-dialog"><div class="dialog-header"><h2>从一个项目开始</h2><button id="close-help" class="icon-button" aria-label="关闭">×</button></div><ol><li>在「账号连接」中检测 Codex / Claude Code / Gemini CLI，或保存 Gemini / DeepSeek API Key。</li><li>填写项目目标、验收要求，为每个角色选择模型并分配任务。</li><li>选择协作方式并开始。在运行记录中查看成果、评审和用量。</li><li>选择两个成果版本进行对照，或导出 Markdown / JSON 记录。</li></ol>
+<p>「执行证据」可配置读取文本、获取公开 HTTPS 资料、查询 Crossref 书目、计算及 JSON 断言。工具输入最多 5 个 UTF-8 文件，配置最多 12 项。用户提供的材料用 E 编号，工作台执行结果与 Codex 工具记录用 X 编号。</p>
+<p>开启任务规划后，规划者可分派最多 8 个子任务。独立只读任务可并行，写入按授权独占执行。Codex 的公开网页搜索可单独启用。</p>
+<p>在「运行记录」可用已保存团队创建固定任务对比实验。核对草稿和调用上限后再启动。固定规则与模型评审用于检查成果，最终质量由人工验收。</p>
+<p>失败续跑沿用原配置和已保存的原生会话，跳过成功步骤。实验中的暂停与续跑从实验面板管理。停止请求后，服务端可能仍有少量用量。</p></dialog>
+</body></html>

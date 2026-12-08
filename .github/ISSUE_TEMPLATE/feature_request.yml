@@ -1,0 +1,13 @@
+name: Feature request / 功能建议
+description: Describe the task you want to accomplish.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What task is difficult today? / 目前什么任务难以完成？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior and an example / 期望行为及示例
