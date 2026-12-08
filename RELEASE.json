@@ -299,7 +299,7 @@
     },
     {
       "path": "tests/install-runtime.test.mjs",
-      "sha256": "b00af39350467a5166067965674492ecff1747b1ca8e1cd50cd7988540c7b08e"
+      "sha256": "5f74424c9ac2fa9dcacc0e04b0aabe2553e18bc9747c47b46716391bfda50292"
     },
     {
       "path": "tests/planning.test.mjs",

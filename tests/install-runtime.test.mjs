@@ -15,7 +15,9 @@ const quote = value => "'" + String(value).replaceAll("'", "''") + "'";
 const helper = path.join(root, 'scripts', 'Workbench.Runtime.ps1');
 
 function fixture(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workbench install spaces '));
+  // Windows CI can expose TEMP through an 8.3 alias. PowerShell and Node's ESM
+  // loader expand it, so use the same native path for fixture records and hashes.
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'workbench install spaces ')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -279,7 +281,7 @@ server.listen(Number(process.env.PORT),'127.0.0.1',()=>fs.writeFileSync(path.joi
 });
 
 test('stop supports the relative server.mjs command used by npm start while checking root and health identity', windows, async t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workbench relative stop spaces '));
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'workbench relative stop spaces ')));
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.mkdirSync(path.join(dir, '.data'));
   fs.copyFileSync(helper,path.join(dir,'scripts','Workbench.Runtime.ps1'));
