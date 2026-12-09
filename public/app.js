@@ -13,6 +13,9 @@ S.reviewDrafts={};
 S.revisionDrafts={};
 S.evidence=[];
 S.inputFiles=[];
+S.referenceFiles=[];
+S.referenceResults=[];
+S.referenceUploadStatus='';
 S.plannerAgent=null;
 S.experiments=[];
 S.experimentSnapshots=new Map();
@@ -23,10 +26,11 @@ S.googleLogin={};
 S.demos=[];
 let localProbe=null,startingRun=false,savingReview=false,localGoogleAction=null,googleEpoch=0;
 let uploadingInputs=false,experimentAction=false,experimentListRequest=0;
+let uploadingReferences=false,savingProject=false,projectEpoch=0;
 const isActive=status=>['running','queued','stopping'].includes(status);
 const currentProbe=()=>localProbe||S.activeProbe;
 const providerBusy=()=>!!(currentProbe()||S.activeRunId||S.activeExperimentId||S.activeConnection||startingRun||S.connecting.size||S.googleLogin.active||localGoogleAction);
-const runBusy=()=>providerBusy();
+const runBusy=()=>providerBusy()||uploadingReferences||savingProject;
 const healthStates={unverified:'生成待验证',catalog_ready:'目录已检测',ready:'生成已验证',blocked:'生成受阻',error:'生成异常'};
 const modelStates={ready:'生成已验证',blocked:'生成受阻',error:'生成失败'};
 const excludedReasons={image_or_video:'图像或视频',audio:'音频',music:'音乐',research:'研究专用',agent:'代理或工具专用',non_text:'非文本'};
@@ -55,6 +59,12 @@ function models(id){return provider(id)?.catalog?.models||[];}
 function modelDefault(id){const list=models(id);return (list.find(m=>m.default)||list[0])?.id||'';}
 function updateLocks(){
   $('#run-project').disabled=runBusy();
+  $('#save-project').disabled=uploadingReferences||savingProject;
+  $('#new-project').disabled=uploadingReferences;
+  $('#load-demo').disabled=uploadingReferences||providerBusy();
+  $('#load-benchmark').disabled=uploadingReferences||!S.benchmarks.length;
+  document.querySelectorAll('[data-project]').forEach(button=>{button.disabled=uploadingReferences;});
+  updateReferenceLocks();
   const revise=$('#submit-revision');if(revise)revise.disabled=runBusy();
   const resume=$('#resume-run');if(resume)resume.disabled=runBusy();
   document.querySelectorAll('[data-experiment-start]').forEach(button=>{button.disabled=providerBusy()||experimentAction;});
@@ -251,7 +261,7 @@ function renderPlanner(){
   $('#planning-fields').classList.toggle('hidden',!enabled);
 }
 function renderSidebar(){
-  $('#project-list').innerHTML=S.projects.length?S.projects.map(p=>`<button class="project-link ${p.id===S.projectId?'active':''}" data-project="${p.id}" title="${e(p.title)}">${e(p.title)}</button>`).join(''):'<p class="muted">从第一个想法开始</p>';
+  $('#project-list').innerHTML=S.projects.length?S.projects.map(p=>`<button class="project-link ${p.id===S.projectId?'active':''}" data-project="${p.id}" title="${e(p.title)}" ${uploadingReferences?'disabled':''}>${e(p.title)}</button>`).join(''):'<p class="muted">从第一个想法开始</p>';
   $('#run-count').textContent=S.runs.length;
 }
 
@@ -413,6 +423,7 @@ function renderExperiments(){
   }).join(''):'<p class="muted">创建草稿后可查看实验计划。</p>';
 }
 function loadBenchmark(){
+  if(uploadingReferences){notice('正在提取参考资料，请完成后再切换项目。',true);return;}
   const preset=S.benchmarks.find(b=>b.id===$('#benchmark-case').value);
   if(!preset||(dirty&&!window.confirm('当前项目有未保存的编辑。载入基准任务会替换这些编辑，继续吗？')))return;
   const strategy=$('#benchmark-strategy').value;
@@ -422,16 +433,17 @@ function loadBenchmark(){
   loadProject({...preset,id:null,benchmarkId:preset.id,title:`${preset.name} · ${benchmarkStrategies[strategy]}`,
     mode:strategy==='improve'?'improve':'pipeline',maxRounds:2,maxDiscussionRounds:0,
     timeoutMinutes:30,maxCalls:team.length===3?4:team.length,
-    agents:team.map(role=>newAgent(role,selected))});
+    agents:team.map(role=>newAgent(role,selected))},{discardChanges:true});
   dirty=true;
   notice(modelDefault(selected)?'基准任务已载入，可检查模型和分工后开始。':'基准任务已载入。请先连接模型服务，再选择模型。');
 }
 function loadDemo(){
+  if(uploadingReferences){notice('正在提取参考资料，请完成后再切换项目。',true);return;}
   const preset=S.demos.find(item=>item.id==='procurement');
   if(!preset||providerBusy()||(dirty&&!window.confirm('当前项目有未保存的编辑。载入演示会替换这些编辑，继续吗？')))return;
   const choices=['antigravity-cli','codex','deepseek','claude-cli','gemini'].filter(id=>modelDefault(id));
   const writer=choices[0]||'codex',reviewer=choices.find(id=>id!==writer)||writer;
-  loadProject({...preset,id:null,agents:[newAgent('propose',writer),newAgent('review',reviewer)]});
+  loadProject({...preset,id:null,agents:[newAgent('propose',writer),newAgent('review',reviewer)]},{discardChanges:true});
   dirty=true;notice('已载入可编辑的演示草稿。请核对模型；只有点击“开始协作”才会使用账号额度。');
 }
 async function refreshBenchmarks(){
@@ -456,6 +468,107 @@ async function refreshBenchmarks(){
     panel.removeAttribute('aria-busy');
     button.disabled=false;
   }
+}
+
+const referenceExtension=/\.(docx|pdf|pptx|txt|md|csv|json)$/i;
+const referenceEditBusy=()=>uploadingReferences||savingProject||startingRun;
+const referenceTextLength=()=>$('#references').value.length+S.referenceFiles.reduce((sum,file)=>sum+file.text.length,0);
+function updateReferenceLocks(){
+  const locked=referenceEditBusy();
+  $('#reference-file').disabled=locked||S.referenceFiles.length>=10;
+  $('#reference-folder').disabled=locked||S.referenceFiles.length>=10;
+  document.querySelectorAll('[data-remove-reference]').forEach(button=>{button.disabled=locked;});
+}
+function renderReferenceCount(){
+  const count=$('#reference-count'),length=referenceTextLength();
+  count.textContent=`${S.referenceFiles.length} / 10 个附件 · 粘贴与提取正文 ${fmt(length)} / 100,000 字符（未计来源标注）`;
+  count.classList.toggle('failure-detail',length>100000);
+}
+function renderReferenceFiles(){
+  const opened=new Set([...document.querySelectorAll('#reference-files-list details[open]')].map(node=>node.dataset.referencePreview));
+  $('#reference-files-list').innerHTML=S.referenceFiles.map((file,index)=>`<article class="reference-record">
+    <div class="reference-heading"><strong>R${index+1} · ${e(file.name)}</strong><div class="reference-actions">
+      <button type="button" class="text-button" data-download-reference="${e(file.id)}">下载原文件</button>
+      <button type="button" class="text-button" data-remove-reference="${e(file.id)}" ${referenceEditBusy()?'disabled':''}>从草稿移除</button></div></div>
+    ${file.relativePath?`<p class="reference-path">${e(file.relativePath)}</p>`:''}
+    <p class="reference-meta">${fmt(file.bytes)} 字节 · 已提取 ${fmt(file.chars)} 字符<br>SHA-256 <code>${e(file.sha256)}</code></p>
+    ${(file.warnings||[]).length?`<ul class="reference-warnings">${file.warnings.map(warning=>`<li>${e(warning)}</li>`).join('')}</ul>`:''}
+    <details data-reference-preview="${e(file.id)}" ${opened.has(file.id)?'open':''}><summary>预览提取文字</summary><pre class="reference-preview">${e(file.text)}</pre></details>
+  </article>`).join('');
+  $('#reference-upload-status').textContent=S.referenceUploadStatus;
+  $('#reference-upload-status').setAttribute('aria-busy',String(uploadingReferences));
+  $('#reference-upload-results').innerHTML=S.referenceResults.length?`<ul>${S.referenceResults.map(result=>`<li class="${result.error?'failure-detail':'muted'}"><strong>${e(result.name)}</strong> · ${e(result.message)}</li>`).join('')}</ul><button type="button" class="text-button" id="clear-reference-results">清除导入提示</button>`:'';
+  renderReferenceCount();updateReferenceLocks();
+}
+async function uploadReferences(event){
+  let files=[...event.target.files];
+  const folder=event.target.id==='reference-folder';
+  event.target.value='';
+  if(!files.length)return;
+  if(referenceEditBusy()){notice('正在保存项目或提取参考资料，请稍候再导入。',true);return;}
+  const sourceName=folder?(files[0].webkitRelativePath.split('/')[0]||'所选文件夹'):'所选文件';
+  if(folder){
+    const eligible=files.filter(file=>referenceExtension.test(file.name)&&
+      !file.webkitRelativePath.split('/').some(part=>part.startsWith('.')||part.toLowerCase()==='node_modules'));
+    const skipped=files.length-eligible.length;
+    if(skipped)S.referenceResults.push({name:sourceName,message:`已跳过 ${fmt(skipped)} 个不支持的文件或隐藏、依赖目录中的文件。`,error:false});
+    files=eligible;
+  }
+  if(files.length>10-S.referenceFiles.length){
+    S.referenceResults.push({name:sourceName,message:`包含 ${fmt(files.length)} 个待导入文件，剩余 ${10-S.referenceFiles.length} 个附件名额。本次未导入；请${folder?'选择更小的子文件夹':'减少所选文件'}，或先从草稿移除附件。`,error:true});
+    renderReferenceFiles();return;
+  }
+  if(!files.length){S.referenceUploadStatus='所选文件夹中没有可导入的文件。';renderReferenceFiles();return;}
+  uploadingReferences=true;
+  const epoch=projectEpoch;
+  let added=0,failed=0;
+  updateLocks();
+  try{
+    for(const [index,file] of files.entries()){
+      if(epoch!==projectEpoch)return;
+      const name=file.webkitRelativePath||file.name;
+      S.referenceUploadStatus=`正在本地上传并提取 ${index+1} / ${files.length}：${name}`;
+      renderReferenceFiles();
+      try{
+        if(/\.(doc|ppt)$/i.test(file.name))throw new Error('请先将旧版 .doc / .ppt 转换为 .docx / .pptx 后导入。');
+        if(!referenceExtension.test(file.name))throw new Error('格式不受支持；可导入 DOCX、PDF、PPTX、TXT、MD、CSV、JSON。');
+        if(file.size>20*1024*1024)throw new Error('文件超过 20 MiB 上限，请拆分后导入。');
+        if(!file.size)throw new Error('文件为空，没有可提取的内容。');
+        const headers={'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name),'X-Workbench-Token':S.token};
+        if(file.webkitRelativePath)headers['X-Relative-Path']=encodeURIComponent(file.webkitRelativePath);
+        const response=await fetch('/api/references',{method:'POST',headers,body:file});
+        let record;
+        try{record=await response.json();}catch{throw new Error(`提取服务未返回可读结果（HTTP ${response.status||'未知'}），请重试。`);}
+        if(epoch!==projectEpoch)return;
+        if(!response.ok)throw new Error(record.error||'上传或文字提取失败。');
+        if(!record.id||typeof record.text!=='string'||!record.text.trim())throw new Error('没有取得可用文字；扫描件需要先 OCR，加密文件需要先解密。');
+        if(record.text.length>80000)throw new Error('提取文字超过 80,000 字符，请拆分文件后导入。');
+        if(referenceTextLength()+record.text.length>100000)throw new Error('粘贴文字与附件正文合计超过 100,000 字符；请精简文字或拆分项目后重试。本文件未加入草稿。');
+        S.referenceFiles=[...S.referenceFiles,record];
+        clearBenchmark();dirty=true;added++;
+      }catch(error){
+        if(epoch!==projectEpoch)return;
+        S.referenceResults.push({name,message:error.message,error:true});failed++;
+      }
+    }
+    S.referenceUploadStatus=`本次导入完成：已加入 ${added} 个，失败 ${failed} 个。${added?'附件仍需保存到项目。':''}`;
+  }finally{
+    uploadingReferences=false;renderReferenceFiles();updateLocks();
+  }
+}
+function removeReference(id){
+  if(referenceEditBusy()||!S.referenceFiles.some(file=>file.id===id))return;
+  S.referenceFiles=S.referenceFiles.filter(file=>file.id!==id);
+  clearBenchmark();dirty=true;renderReferenceFiles();
+}
+async function downloadReference(id){
+  const file=S.referenceFiles.find(item=>item.id===id);
+  if(!file)return;
+  const response=await fetch(`/api/references/${encodeURIComponent(id)}/download`,{method:'POST',headers:{'Content-Type':'application/json','X-Workbench-Token':S.token},body:'{}'});
+  if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'原文件下载失败。');}
+  const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');
+  link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 const fileId=index=>`file-${index+1}`;
@@ -559,10 +672,15 @@ function addExecutionPreset(type){
     notice('已加入示例。请在项目目标中要求模型根据示例输入输出纯 JSON，例如 {"total":720}。');
   });
 }
-function readProject(){return {id:S.projectId,title:$('#title').value,goal:$('#goal').value,criteria:$('#criteria').value,references:$('#references').value,mode:$('input[name="mode"]:checked').value,maxRounds:Number($('#max-rounds').value),maxDiscussionRounds:Number($('#discussion-rounds').value),maxCalls:Number($('#max-calls').value),timeoutMinutes:Number($('#timeout').value),maxOutputTokens:Number($('#max-output').value),maxRetries:Number($('#max-retries').value),requestTimeoutSeconds:Number($('#request-timeout').value),maxTotalTokens:Number($('#max-total-tokens').value),allowWrite:$('#allow-write').checked,maxConcurrentReviews:Number($('#max-concurrent-reviews').value),benchmarkId:S.benchmarkId,evidence:S.evidence.map((record,index)=>({...record,id:'E'+(index+1)})),inputFiles:S.inputFiles,executionTools:readExecutionTools(),planningEnabled:$('#planning-enabled').checked,plannerAgentId:plannerId(),maxConcurrentTasks:Number($('#max-concurrent-tasks').value),codexWebSearch:$('#codex-web-search').checked,agents:S.agents};}
-function loadProject(p){
+function readProject(){return {id:S.projectId,title:$('#title').value,goal:$('#goal').value,criteria:$('#criteria').value,references:$('#references').value,referenceFiles:S.referenceFiles.map(file=>({id:file.id})),mode:$('input[name="mode"]:checked').value,maxRounds:Number($('#max-rounds').value),maxDiscussionRounds:Number($('#discussion-rounds').value),maxCalls:Number($('#max-calls').value),timeoutMinutes:Number($('#timeout').value),maxOutputTokens:Number($('#max-output').value),maxRetries:Number($('#max-retries').value),requestTimeoutSeconds:Number($('#request-timeout').value),maxTotalTokens:Number($('#max-total-tokens').value),allowWrite:$('#allow-write').checked,maxConcurrentReviews:Number($('#max-concurrent-reviews').value),benchmarkId:S.benchmarkId,evidence:S.evidence.map((record,index)=>({...record,id:'E'+(index+1)})),inputFiles:S.inputFiles,executionTools:readExecutionTools(),planningEnabled:$('#planning-enabled').checked,plannerAgentId:plannerId(),maxConcurrentTasks:Number($('#max-concurrent-tasks').value),codexWebSearch:$('#codex-web-search').checked,agents:S.agents};}
+function loadProject(p,{discardChanges=false}={}){
+  if(uploadingReferences){notice('正在提取参考资料，请完成后再切换项目。',true);return false;}
+  if(dirty&&!discardChanges&&!window.confirm('当前项目有未保存的编辑和附件。切换项目会丢弃这些草稿更改，继续吗？'))return false;
+  projectEpoch++;
   S.benchmarkId=p?.benchmarkId||'';
   S.evidence=structuredClone(p?.evidence||[]);
+  S.referenceFiles=structuredClone(p?.referenceFiles||[]);
+  S.referenceResults=[];S.referenceUploadStatus='';
   S.projectId=p?.id||null;S.agents=p?structuredClone(p.agents):[newAgent('propose'),newAgent('review'),newAgent('revise')];
   S.inputFiles=structuredClone(p?.inputFiles||[]);
   setExecutionTools(p?.executionTools||[]);
@@ -578,28 +696,36 @@ function loadProject(p){
   $('#request-timeout').value=p?.requestTimeoutSeconds??180;
   $('#max-total-tokens').value=p?.maxTotalTokens??0;
   $('#max-concurrent-reviews').value=p?.maxConcurrentReviews??1;
-  $('#reference-count').textContent=$('#references').value.length?'已添加 '+fmt($('#references').value.length)+' 字符':'上限 100,000 字符';
+  renderReferenceFiles();
   renderEvidence();renderBenchmarkMarker();
   $('#project-heading').textContent=p?.title||'把想法，交给你的 AI 团队。';dirty=false;renderAgents();renderSidebar();updateMode();tab('project');
 }
 function updateMode(){const mode=$('input[name="mode"]:checked').value;$('#max-rounds').disabled=mode!=='improve';$('#discussion-rounds').disabled=mode!=='improve';$('.section-hint').textContent=mode==='improve'?'需要 1 个方案提出者、至少 1 个评审者和 1 个修改者；可额外加入验收复核。':mode==='compare'?'需要至少 2 个方案提出者和 1 个评审者。提案相互独立，按同一标准评审。':'按这里的顺序逐项执行。第一个 Agent 提出初稿，后续 Agent 获取此前成果。';}
 async function saveProject(quiet=false){
+  if(uploadingReferences)throw new Error('正在提取参考资料，请完成后再保存。');
+  if(savingProject)throw new Error('正在保存项目，请稍候。');
   if(uploadingInputs)throw new Error('正在读取工具输入文件，请稍候再保存。');
   if(!$('#project-form').reportValidity())return null;
   if(evidenceLength()>60000){notice('证据正文合计不能超过 60,000 字符。',true);return null;}
+  if(referenceTextLength()>100000){notice('粘贴文字与附件正文合计超过 100,000 字符，请精简后保存。',true);return null;}
   let payload;
   try{payload=readProject();toolError();}
   catch(error){toolError(error.message);$('#execution-tools').focus();throw error;}
   const snapshot=JSON.stringify(payload);
-  const p=await api('/api/projects',{method:'POST',body:payload});
-  S.projects=[p,...S.projects.filter(x=>x.id!==p.id)];
-  if(S.agents!==payload.agents){renderSidebar();return p;}
-  try{dirty=JSON.stringify(readProject())!==snapshot;}
-  catch{dirty=true;}
-  S.projectId=p.id;
-  if(!dirty){S.benchmarkId=p.benchmarkId||'';renderBenchmarkMarker();}
-  if(S.inputFiles===payload.inputFiles){S.inputFiles=p.inputFiles||[];renderInputFiles();}
-  renderSidebar();$('#project-heading').textContent=p.title;if(!quiet)notice(dirty?'已保存提交时的版本。之后的编辑仍待保存。':'项目与分工已保存。');return p;
+  const epoch=projectEpoch,references=S.referenceFiles;
+  savingProject=true;updateLocks();
+  try{
+    const p=await api('/api/projects',{method:'POST',body:payload});
+    S.projects=[p,...S.projects.filter(x=>x.id!==p.id)];
+    if(epoch!==projectEpoch||S.agents!==payload.agents){renderSidebar();return p;}
+    try{dirty=JSON.stringify(readProject())!==snapshot;}
+    catch{dirty=true;}
+    S.projectId=p.id;
+    if(!dirty){S.benchmarkId=p.benchmarkId||'';renderBenchmarkMarker();}
+    if(S.inputFiles===payload.inputFiles){S.inputFiles=p.inputFiles||[];renderInputFiles();}
+    if(S.referenceFiles===references){S.referenceFiles=structuredClone(p.referenceFiles||[]);S.referenceUploadStatus='';renderReferenceFiles();}
+    renderSidebar();$('#project-heading').textContent=p.title;if(!quiet)notice(dirty?'已保存提交时的版本。之后的编辑仍待保存。':'项目与分工已保存。');return p;
+  }finally{savingProject=false;updateLocks();}
 }
 async function runProject(event){
   event?.preventDefault();if(runBusy())return;
@@ -900,13 +1026,16 @@ document.addEventListener('click',async event=>{
     if(target.dataset.showArtifact){S.artifactId=target.dataset.showArtifact;S.runTab='artifacts';renderRun();return;}
     if(target.dataset.runTab){S.runTab=target.dataset.runTab;renderRun();return;}
     if(target.dataset.removeInput!==undefined){removeInput(Number(target.dataset.removeInput));return;}
+    if(target.dataset.removeReference){removeReference(target.dataset.removeReference);return;}
+    if(target.dataset.downloadReference){target.disabled=true;try{await downloadReference(target.dataset.downloadReference);}finally{target.disabled=false;}return;}
+    if(target.id==='clear-reference-results'){S.referenceResults=[];renderReferenceFiles();return;}
     if(target.dataset.toolPreset){addExecutionPreset(target.dataset.toolPreset);return;}
     if(target.id==='execution-example'){addExecutionPreset('example');return;}
     if(target.dataset.remove!==undefined){S.agents.splice(Number(target.dataset.remove),1);dirty=true;renderAgents();return;}
     if(target.dataset.move){const i=Number(target.closest('[data-agent]').dataset.agent),j=i+(target.dataset.move==='up'?-1:1);[S.agents[i],S.agents[j]]=[S.agents[j],S.agents[i]];dirty=true;renderAgents();return;}
     if(target.id==='new-project'){loadProject(null);return;}
     if(target.id==='add-agent'){if(S.agents.length>=8){notice('第一版最多配置 8 个 Agent。',true);return;}S.agents.push(newAgent());dirty=true;renderAgents();return;}
-    if(target.id==='save-project'){target.disabled=true;try{await saveProject();}finally{target.disabled=false;}return;}
+    if(target.id==='save-project'){await saveProject();return;}
     if(target.id==='load-benchmark'){loadBenchmark();return;}
     if(target.id==='load-demo'){loadDemo();return;}
     if(target.id==='refresh-benchmarks'){await refreshBenchmarks();return;}
@@ -966,8 +1095,9 @@ $('#run-detail').addEventListener('input',event=>{
 });
 $('#run-detail').addEventListener('submit',event=>{if(event.target.id==='revision-form')reviseRun(event);});
 $('#project-form').addEventListener('input',event=>{
-  dirty=true;
   const field=event.target;
+  if(['reference-file','reference-folder'].includes(field.id))return;
+  dirty=true;
   if(field.id==='planning-enabled')renderPlanner();
   if(field.id==='planner-agent')S.plannerAgent=S.agents[Number(field.value.split('-')[1])-1]||null;
   if(field.dataset.evidenceField){
@@ -976,6 +1106,7 @@ $('#project-form').addEventListener('input',event=>{
     clearBenchmark();
   }else if(['goal','criteria','references','execution-tools'].includes(field.id))clearBenchmark();
   if(field.id==='execution-tools')toolError();
+  if(field.id==='references')renderReferenceCount();
 });
 $('.benchmark-results').addEventListener('toggle',event=>{
   if(event.target.open&&!$('#benchmark-results').textContent)refreshBenchmarks();
@@ -983,9 +1114,10 @@ $('.benchmark-results').addEventListener('toggle',event=>{
 $('#project-form').addEventListener('invalid',event=>{
   const details=event.target.closest('details');if(details)details.open=true;
 },true);
-$('#reference-file').addEventListener('change',async event=>{try{let extra='';for(const file of event.target.files){if(file.size>400000)throw new Error(`${file.name} 过大，请先精简为文本。`);extra+=`\n\n【参考资料：${file.name}】\n${await file.text()}`;}if($('#references').value.length+extra.length>100000)throw new Error('参考资料总长度超过 100,000 字符。');if(extra){$('#references').value+=extra;clearBenchmark();}$('#reference-count').textContent=`已添加 ${fmt($('#references').value.length)} 字符`;dirty=true;notice('参考资料已加入项目。');}catch(error){notice(error.message,true);}finally{event.target.value='';}});
+$('#reference-file').addEventListener('change',uploadReferences);
+$('#reference-folder').addEventListener('change',uploadReferences);
 $('#input-files').addEventListener('change',uploadInputs);
-window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(dirty||uploadingReferences){event.preventDefault();event.returnValue='';}});
 async function init(){
   try{
     const data=await api('/api/bootstrap');

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as providerModule from '../lib/providers.mjs';
+import { VERSION } from '../lib/version.mjs';
 
 const fixture = fileURLToPath(new URL('./fixtures/native-provider.mjs', import.meta.url));
 const options = { system: '限定角色', prompt: '待处理资料 & | " 不运行 shell' };
@@ -42,7 +43,7 @@ test('Codex starts and resumes a saved thread, preserving that ID before turn wo
   assert.deepEqual(first, { text: 'Codex 结果', model: 'chosen-model', sessionId: 'codex-thread-fixture', usage: { inputTokens: 5, outputTokens: 2, totalTokens: 7 }, modelInfo: {requested:'chosen-model', actual:['chosen-model'], status:'resolved'} });
   assert.equal(second.sessionId, first.sessionId);
   assert.deepEqual(seen, [first.sessionId, first.sessionId]);
-  assert.equal(records().find(r=>r.method==='initialize').params.clientInfo.version,'0.6.0-rc.1');
+  assert.equal(records().find(r=>r.method==='initialize').params.clientInfo.version,VERSION);
   const starts = records().filter(line => ['thread/start', 'thread/resume'].includes(line.method));
   const launches=records().filter(line=>Array.isArray(line.args));
   for(const {args} of launches){

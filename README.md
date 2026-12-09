@@ -8,9 +8,9 @@ Bring **Codex, Gemini, Claude Code and DeepSeek** into one local workspace. Assi
 
 ![Workflow overview: propose, review with evidence, revise, and make a human acceptance decision.](docs/assets/workflow.svg)
 
-**Windows · Your provider accounts · No npm dependencies · English & Chinese docs**
+**Windows · Your provider accounts · No npm install · English & Chinese docs**
 
-> **Early release: v0.6.0-rc.1.** The app UI is currently in Chinese. Windows is the maintained platform. Model availability and generation access depend on your own accounts. This is an independent project, not an official client of any provider.
+> **Local candidate: v0.6.0-rc.2.** This checkout adds document and folder imports. The linked GitHub release is the earlier rc.1 package. The app UI is currently in Chinese. Windows is the maintained platform. Model availability and generation access depend on your own accounts. This is an independent project, not an official client of any provider.
 
 ## Why use it?
 
@@ -52,7 +52,7 @@ This is a reproducible workflow example, not a claim that multiple agents always
 3. Double-click **Start.cmd**. The default address is [http://127.0.0.1:4317](http://127.0.0.1:4317).
 4. Open the [recorded demo](http://127.0.0.1:4317/demo.html), or connect your own account in **账号连接** (Connections).
 
-Requires Node.js **24.5.0 or later**. A compatible installed Node.js or Codex desktop runtime can be reused. The optional setup downloads a pinned official Node.js archive, verifies its checksum, and extracts only `node.exe` and `LICENSE` for this app. This managed runtime does **not** include npm, npx, or Corepack; it needs no administrator rights and does not change the global PATH. The app has no npm dependencies and needs no `npm install` step.
+Requires Node.js **24.5.0 or later**. A compatible installed Node.js or Codex desktop runtime can be reused. The optional setup downloads a pinned official Node.js archive, verifies its checksum, and extracts only `node.exe` and `LICENSE` for this app. This managed runtime does **not** include npm, npx, or Corepack; it needs no administrator rights and does not change the global PATH. Document parsers are bundled; the app needs no `npm install` step.
 
 Use **Diagnose.cmd** if setup or startup fails. Use **Stop.cmd** to stop the background service; closing the browser does not stop it. See the [full setup and troubleshooting guide](docs/quickstart.md).
 
@@ -115,3 +115,16 @@ Useful contributions include reproducible benchmark cases, installation reports,
 [Report an issue](https://github.com/gaoz34472-oss/agent-workbench/issues) · [CI runs](https://github.com/gaoz34472-oss/agent-workbench/actions/workflows/test.yml) · [Contribute](CONTRIBUTING.md)
 
 Licensed under [MIT](LICENSE). Separately installed runtimes, provider clients, and services retain their own [licenses and terms](THIRD_PARTY_NOTICES.md).
+
+
+## Add reference files or a folder
+
+In **添加参考资料** (Reference materials), choose **上传文件** or **选择本地文件夹**. DOCX, PDF, PPTX, TXT, MD, CSV and JSON are supported. Folder selection includes supported files in subfolders and preserves their relative paths; hidden folders, program data folders and unsupported types are skipped.
+
+- Up to **10 files**, **20 MiB per file**, **80,000 extracted characters per file**, and **100,000 characters total** across pasted text and formatted file references. Choose a smaller subfolder when it exceeds the file limit. Oversized text is rejected, never silently truncated.
+- Preview the extracted text, review warnings, or download the original before running. PDF page numbers and slide numbers/notes are kept; Word keeps text/table content without inventing page numbers.
+- Import creates a **local snapshot**. Changes in the source folder require another explicit import. Removing a reference from a draft does not delete original uploads or historical runs.
+- Extraction makes no model calls and uses no cloud converter. On a run, the extracted text goes to the chosen models as **R1, R2…** references. Parsing is not fact verification.
+- Image-only PDFs need OCR first; mixed PDFs warn about pages without text. Password-protected files must be decrypted, and old DOC/PPT files converted to DOCX/PPTX. Images, charts, formulas and complex layouts may not be fully represented.
+
+Parsers and licenses are included; no Python, Office or npm install is needed. The original two-model demo remains the unchanged recording from v0.6.0-rc.1.

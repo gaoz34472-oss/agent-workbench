@@ -13,6 +13,7 @@ import { BENCHMARKS, isBenchmarkProject, benchmarkResults } from './lib/benchmar
 import {Experiments,experimentResults} from './lib/experiments.mjs';
 import {DEMOS} from './lib/demos.mjs';
 import {VERSION} from './lib/version.mjs';
+import {ReferenceLibrary,MAX_REFERENCE_BYTES,validateReferenceName} from './lib/references.mjs';
 
 export const ROOT=path.dirname(fileURLToPath(import.meta.url));
 const instanceId=createHash('sha256').update(path.resolve(ROOT),'utf8').digest('hex').slice(0,16);
@@ -22,9 +23,10 @@ export function createApp({dataDir=path.join(ROOT,'.data'),providerService,login
   const store=new Store(dataDir),secrets=new Secrets(dataDir),providers=providerService||new Providers(secrets,{stateFile:path.join(dataDir,'connections.json'),executables:{...(managed?{'gemini-cli':managed}:{}),...(antigravity?{'antigravity-cli':antigravity}:{})}}),engine=new Engine(store,providers),googleLogin=loginService||new AntigravityLogin({dataDir});
   const googleProvider=googleLogin.provider||'gemini-cli';
   let activeProbe=null,activeConnection=null;
+  const references=new ReferenceLibrary(dataDir);
   const experiments=new Experiments(store,engine);
   experiments.recover();
-  const busy=()=>!!(engine.active.size||experiments.activeId||activeProbe||activeConnection||googleLogin.busy);
+  const busy=()=>!!(engine.active.size||experiments.activeId||activeProbe||activeConnection||googleLogin.busy||references.busy);
   engine.recover();const token=randomBytes(32).toString('hex');
   function bindManagedGemini(){
     const executable=managedGemini(dataDir);
@@ -60,12 +62,31 @@ export function createApp({dataDir=path.join(ROOT,'.data'),providerService,login
         const received=Buffer.from(req.headers['x-workbench-token']||'');const expected=Buffer.from(token);
         if(received.length!==expected.length||!timingSafeEqual(received,expected))return send(res,403,{error:'页面会话已失效，请刷新后重试。'});
         if(req.method==='POST'){
+          if(url.pathname==='/api/references'){
+            if(req.headers['content-type']!=='application/octet-stream')return send(res,415,{error:'上传文件请使用二进制内容。'});
+            if(references.busy)return send(res,409,{error:'正在解析其他参考文件，请稍后重试。'});
+            let name,relativePath;try{name=decodeURIComponent(req.headers['x-file-name']||'');relativePath=decodeURIComponent(req.headers['x-relative-path']||'');}catch{throw new Error('上传文件名编码无效。');}
+            validateReferenceName(name,relativePath);
+            if(Number(req.headers['content-length'])>MAX_REFERENCE_BYTES){req.resume();return send(res,413,{error:'每个参考文件不能超过 20 MiB。'});}
+            references.busy=true;const controller=new AbortController();const disconnected=()=>{if(!res.writableEnded)controller.abort();};res.on('close',disconnected);
+            try{
+              req.setTimeout(30000,()=>req.destroy());let size=0;const chunks=[];
+              for await(const chunk of req){size+=chunk.length;if(size>MAX_REFERENCE_BYTES){req.resume();return send(res,413,{error:'每个参考文件不能超过 20 MiB。'});}chunks.push(chunk);}
+              const record=await references.add(Buffer.concat(chunks),name,relativePath,{signal:controller.signal});return send(res,200,record);
+            }finally{references.busy=false;res.removeListener('close',disconnected);}
+          }
           if(!req.headers['content-type']?.startsWith('application/json'))return send(res,415,{error:'请求必须为 JSON。'});
           let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>2_500_000)throw new Error('提交内容过大，请精简资料。');chunks.push(chunk);}
           try{body=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}');}catch{throw new Error('JSON 数据格式无效');}
         }
       }
       if(req.method==='GET'&&url.pathname==='/api/health')return send(res,200,{app:'agent-workbench',ok:true,version:VERSION,instanceId});
+      if(parts[0]==='api'&&parts[1]==='references'&&parts.length===3&&req.method==='GET'){
+        const record=references.get(parts[2]);return send(res,record?200:404,record||{error:'参考文件不存在。'});
+      }
+      if(parts[0]==='api'&&parts[1]==='references'&&parts.length===4&&parts[3]==='download'&&req.method==='POST'){
+        const {record,bytes}=references.original(parts[2]);res.setHeader('Content-Disposition',`attachment; filename="reference${record.extension}"; filename*=UTF-8''${encodeURIComponent(record.name).replace(/'/g,'%27')}`);return send(res,200,bytes,'application/octet-stream');
+      }
       if(req.method==='GET'&&url.pathname==='/api/google-login/status')return send(res,200,googleLogin.status());
       if(req.method==='GET'&&url.pathname==='/api/benchmarks/results')return send(res,200,{results:benchmarkResults(store.list('runs'))});
       if(req.method==='POST'&&url.pathname==='/api/google-login/start'){
@@ -142,7 +163,7 @@ export function createApp({dataDir=path.join(ROOT,'.data'),providerService,login
       }
       if(parts[0]==='api'&&parts[1]==='projects'){
         if(req.method==='POST'&&parts.length===2){
-          const value=validateProject(body);if(value.benchmarkId&&!isBenchmarkProject(value))value.benchmarkId='';const old=body.id?store.get('projects',body.id):null;
+          const value=validateProject({...body,referenceFiles:references.resolve(body.referenceFiles)});if(value.benchmarkId&&!isBenchmarkProject(value))value.benchmarkId='';const old=body.id?store.get('projects',body.id):null;
           const record={...value,id:old?.id||randomUUID(),createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};store.put('projects',record);return send(res,200,record);
         }
         if(req.method==='POST'&&parts[3]==='run'){

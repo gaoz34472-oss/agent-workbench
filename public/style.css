@@ -85,3 +85,24 @@
 .experiment-agents{padding-left:20px}
 .experiment-agents li+li{margin-top:8px}
 .snapshot-instructions{white-space:pre-wrap;overflow-wrap:anywhere}
+.references>label{margin-bottom:6px}
+.references>.muted{margin:12px 0;font-size:.77rem;line-height:1.75}
+.references .file-button:has(input:disabled){opacity:.55;cursor:not-allowed}
+.references .file-button{position:relative}
+.references .file-button input{display:block;position:absolute;width:1px;height:1px;padding:0;margin:0;opacity:0;overflow:hidden}
+.references .file-button:focus-within{outline:3px solid #b9b2ff;outline-offset:3px}
+.reference-upload-status{font-size:.8rem;color:#615583;overflow-wrap:anywhere}
+.reference-upload-status:empty{display:none}
+.reference-upload-status[aria-busy=true]::before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #dbd3f4;border-top-color:#8672dc;border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle}
+#reference-upload-results>ul{padding-left:20px;margin:10px 0}
+#reference-upload-results li{font-size:.78rem;line-height:1.7;overflow-wrap:anywhere;margin-bottom:7px}
+.reference-record{margin-top:14px;padding:15px;border:1px solid var(--border);border-radius:9px;background:#fafbfe;min-width:0;overflow-wrap:anywhere}
+.reference-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.reference-heading>strong{font-size:.84rem;color:#62677c;min-width:0;flex:1 1 180px}
+.reference-actions{display:flex;gap:8px;flex-wrap:wrap}
+.reference-meta,.reference-path{font-size:.73rem;line-height:1.7;color:#7d8499;margin:7px 0}
+.reference-meta code{font-size:.7rem;overflow-wrap:anywhere}
+.reference-warnings{font-size:.77rem;line-height:1.7;color:#936b37;padding-left:20px}
+.reference-record details{margin-top:12px}
+.reference-record details summary{margin-bottom:0}
+.reference-preview{font:.77rem/1.75 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:360px;margin:12px 0 0;padding:12px;background:#f0f2f8;border-radius:7px}

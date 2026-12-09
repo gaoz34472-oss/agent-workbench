@@ -12,7 +12,7 @@ Double-click **Setup.cmd**, then **Start.cmd**. Setup looks for a compatible run
 .\Setup.ps1 -InstallRuntime
 ```
 
-The optional download uses the official Node.js v24.23.0 archive with a pinned checksum and supports Windows x64/ARM64. After verification, setup extracts only `node.exe` and `LICENSE` for the app. This managed runtime does **not** include npm, npx, or Corepack. It does not need administrator rights or change global PATH. Installing the runtime does not connect a model account. The app has no npm dependencies; no `npm install`, Python, Docker, or database setup is required. If PowerShell blocks direct script execution, use `.\Setup.cmd -InstallRuntime` from the same folder.
+The optional download uses the official Node.js v24.23.0 archive with a pinned checksum and supports Windows x64/ARM64. After verification, setup extracts only `node.exe` and `LICENSE` for the app. This managed runtime does **not** include npm, npx, or Corepack. It does not need administrator rights or change global PATH. Installing the runtime does not connect a model account. Document parsers are bundled; no `npm install`, Python, Docker, or database setup is required. If PowerShell blocks direct script execution, use `.\Setup.cmd -InstallRuntime` from the same folder.
 
 Start opens [http://127.0.0.1:4317](http://127.0.0.1:4317) by default. To start from PowerShell:
 
@@ -105,3 +105,16 @@ The launcher inherits `HTTPS_PROXY` / `HTTP_PROXY`, or uses a supported enabled 
 Stop the service, back up the full `.data/` directory, update application files, then restart with `.data/` preserved. That folder includes private project history, workspaces, and account-related files; do not include it in a public source package. DPAPI keys normally remain tied to the original Windows user, so copying the folder to another account is not a credential migration procedure.
 
 See [security guidance](../SECURITY.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+
+
+## Add reference files or a folder
+
+In **添加参考资料** (Reference materials), choose **上传文件** or **选择本地文件夹**. DOCX, PDF, PPTX, TXT, MD, CSV and JSON are supported. Folder selection includes supported files in subfolders and preserves their relative paths; hidden folders, program data folders and unsupported types are skipped.
+
+- Up to **10 files**, **20 MiB per file**, **80,000 extracted characters per file**, and **100,000 characters total** across pasted text and formatted file references. Choose a smaller subfolder when it exceeds the file limit. Oversized text is rejected, never silently truncated.
+- Preview the extracted text, review warnings, or download the original before running. PDF page numbers and slide numbers/notes are kept; Word keeps text/table content without inventing page numbers.
+- Import creates a **local snapshot**. Changes in the source folder require another explicit import. Removing a reference from a draft does not delete original uploads or historical runs.
+- Extraction makes no model calls and uses no cloud converter. On a run, the extracted text goes to the chosen models as **R1, R2…** references. Parsing is not fact verification.
+- Image-only PDFs need OCR first; mixed PDFs warn about pages without text. Password-protected files must be decrypted, and old DOC/PPT files converted to DOCX/PPTX. Images, charts, formulas and complex layouts may not be fully represented.
+
+Parsers and licenses are included; no Python, Office or npm install is needed. The original two-model demo remains the unchanged recording from v0.6.0-rc.1.

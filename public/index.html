@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6558e8"><title>Agent Workbench · 协作工作台</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body>
 <aside class="sidebar">
-  <a class="brand" href="/"><img src="/icon.svg" alt=""><span>Agent<br><strong>Workbench</strong></span><span class="version">0.6.0-rc.1</span></a>
+  <a class="brand" href="/"><img src="/icon.svg" alt=""><span>Agent<br><strong>Workbench</strong></span><span class="version">0.6.0-rc.2</span></a>
   <button class="new-project" id="new-project"><span>＋</span> 新建项目</button>
   <nav aria-label="主导航"><button data-tab="project" class="nav active"><span>▦</span> 项目与分工</button><button data-tab="runs" class="nav"><span>◷</span> 运行记录 <b id="run-count">0</b></button><button data-tab="connections" class="nav"><span>⌘</span> 账号连接 <b id="connection-count">0/6</b></button></nav>
   <div class="side-label">我的项目</div><div id="project-list" class="project-list"><p class="muted">尚未创建项目</p></div>
@@ -31,7 +31,21 @@
           <label>项目名称<input id="title" maxlength="120" required placeholder="例如：设计一个个人知识管理方案"></label>
           <label>你希望团队完成什么？<textarea id="goal" rows="5" required placeholder="说明背景、需要交付的成果、必须遵守的限制……"></textarea></label>
           <label>验收要求<textarea id="criteria" rows="3" required placeholder="每行一条，例如：比较至少三种方案；给出执行步骤；明确待验证的假设。"></textarea></label>
-          <details class="references"><summary>添加参考资料 <span>可粘贴文字或导入文本文件</span></summary><textarea id="references" rows="5" maxlength="100000" placeholder="参考资料会发送给你选定的模型服务，请只添加本项目需要的内容。"></textarea><div class="file-row"><label class="file-button">导入 .txt / .md / .csv / .json<input id="reference-file" type="file" accept=".txt,.md,.csv,.json" multiple></label><span id="reference-count" class="muted">上限 100,000 字符</span></div></details>
+          <details class="references"><summary>添加参考资料 <span>粘贴文字、上传文件或选择本地文件夹</span></summary>
+            <label for="references">粘贴参考文字</label><textarea id="references" rows="5" maxlength="100000" placeholder="仅添加本项目需要的资料；开始协作后会发送给你选定的模型服务。"></textarea>
+            <div class="file-row">
+              <label class="file-button">上传参考文件<input id="reference-file" type="file" accept=".docx,.pdf,.pptx,.txt,.md,.csv,.json" multiple aria-describedby="reference-limits"></label>
+              <label class="file-button">选择本地文件夹<input id="reference-folder" type="file" webkitdirectory multiple aria-describedby="reference-folder-note reference-limits"></label>
+            </div>
+            <p class="muted" id="reference-limits">支持 Word（.docx）、PDF、PowerPoint（.pptx）、TXT、MD、CSV、JSON。每个文件最多 20 MiB、提取文字最多 80,000 字符，每个项目最多 10 个附件。粘贴文字、附件文字及来源标注合计上限 100,000 字符；保存时核验完整长度，不会自动截断。</p>
+            <p class="muted">本地提取文字不调用模型；只有开始任务运行后，参考文字才会发送给所选模型服务。请预览核对内容，图表和图片不会完整转换为文字。扫描件需要先 OCR，加密文件需要先解密，旧版 .doc / .ppt 需要先转换。</p>
+            <p class="muted" id="reference-folder-note">文件夹按子目录导入支持的文件，保留相对路径，跳过隐藏目录和 node_modules。这里保存导入时的快照；本地文件修改后需手动重新导入，不会自动同步。</p>
+            <p id="reference-count" class="muted"></p>
+            <p id="reference-upload-status" class="reference-upload-status" role="status" aria-live="polite"></p>
+            <div id="reference-upload-results" aria-live="polite"></div>
+            <div id="reference-files-list" aria-label="项目参考附件"></div>
+            <p class="muted">“从草稿移除”会在下次保存后更新项目。已上传的原文件和历史运行快照仍保留在本机。</p>
+          </details>
         </section>
         <section class="card evidence-card"><div class="card-heading"><div><h2>标注证据</h2></div><button type="button" class="secondary small" id="add-evidence">＋ 添加证据</button></div>
           <p class="muted">E 编号标记你提供的来源、测试记录或计算过程。实际执行结果另用 X 编号。</p>

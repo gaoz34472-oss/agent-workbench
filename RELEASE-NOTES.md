@@ -1,3 +1,14 @@
+# 0.6.0-rc.2 (local candidate / 本地候选版)
+
+- Import DOCX, PDF, PPTX and text references; select folders and subfolders as local snapshots.
+- Preview extracted text with page/slide labels and notes; preserve original files and immutable run references.
+- Bound file sizes, text budgets, ZIP expansion, XML parsing and worker execution; no model request during extraction.
+- Bundled PDF.js / xmldom keep ZIP installation independent of npm, Python and Office.
+
+新增 Word/PDF/PPTX 与文本资料上传、本地文件夹批量导入、正文预览、原件下载和来源引用。文件夹内容变更后需手动重新导入。本次只更新本机版本，GitHub rc.1 及其历史演示保持不变。
+
+---
+
 # 0.6.0-rc.1
 
 First public release candidate. Start with the recorded demo, then connect your own accounts to run a bounded collaboration.

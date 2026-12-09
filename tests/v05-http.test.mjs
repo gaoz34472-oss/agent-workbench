@@ -49,5 +49,5 @@ test('stopping a historical experiment run leaves the active trial running',asyn
   assert.equal((await post(`/api/experiments/${exp.id}/pause`)).status,200);
   await app.experiments.promise;
   assert.equal(app.store.get('experiments',exp.id).status,'paused');
-  assert.equal((await(await fetch(base+'/api/health')).json()).version,'0.6.0-rc.1');
+  assert.equal((await(await fetch(base+'/api/health')).json()).version,JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url))).version);
 });
