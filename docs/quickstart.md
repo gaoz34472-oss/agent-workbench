@@ -62,7 +62,11 @@ For your own project, **新建项目** (New project) offers three modes:
 
 Put each acceptance criterion on its own line. Choose specific role instructions and conservative budgets. The app supports up to eight agents and one active project run. Optional planning and discussions add requests; one discussion exchange adds two requests per participating failed reviewer.
 
-Reference imports accept text/Markdown/CSV/JSON, up to 100,000 characters. Execution-tool uploads are UTF-8 snapshots: up to five files, 100 KB each and 250 KB total. Word, PDF, and images need text extraction before use.
+Reference imports accept DOCX, PDF, PPTX, TXT, Markdown, CSV and JSON, including supported files in a selected folder. Up to 10 attachments, 20 MiB per file and 100,000 characters total across pasted text and formatted references. See the reference-import instructions below.
+
+In **执行证据** (Execution evidence), paste a public HTTPS address and add it, or upload a document. You can also reuse an existing reference attachment. Workbench creates the read step automatically; no JSON editing is needed. Review the source cards, save, then start the collaboration. Fetching websites and reading saved document snapshots happen during the run and produce X records; document extraction during upload is local. Sources can be removed using their cards. Uploaded evidence files share the project's attachment limits. Up to 12 execution steps are allowed.
+
+Expand the optional advanced settings only for calculations, Crossref queries, assertions or existing raw configurations. Legacy execution-tool text uploads remain compatible with their existing five-file, 100 KB per file / 250 KB total limit. Public website fetching supports static text pages; it does not sign in or execute browser scripts. For PDF or Office documents available online, download them and use the file upload.
 
 **E** records are evidence you provide. **X** records come from configured tools or recorded native Codex activity. The limited calculator is not arbitrary JavaScript or shell execution. Crossref lookup retrieves metadata, not article full text. Public-page fetching does not execute browser scripts or sign in to websites.
 
@@ -109,7 +113,7 @@ See [security guidance](../SECURITY.md) and [third-party notices](../THIRD_PARTY
 
 ## Add reference files or a folder
 
-In **添加参考资料** (Reference materials), choose **上传文件** or **选择本地文件夹**. DOCX, PDF, PPTX, TXT, MD, CSV and JSON are supported. Folder selection includes supported files in subfolders and preserves their relative paths; hidden folders, program data folders and unsupported types are skipped.
+In **添加参考资料** (Reference materials), choose **上传参考文件** or **选择本地文件夹**. DOCX, PDF, PPTX, TXT, MD, CSV and JSON are supported. Folder selection includes supported files in subfolders and preserves their relative paths; hidden folders, node_modules and unsupported types are skipped.
 
 - Up to **10 files**, **20 MiB per file**, **80,000 extracted characters per file**, and **100,000 characters total** across pasted text and formatted file references. Choose a smaller subfolder when it exceeds the file limit. Oversized text is rejected, never silently truncated.
 - Preview the extracted text, review warnings, or download the original before running. PDF page numbers and slide numbers/notes are kept; Word keeps text/table content without inventing page numbers.

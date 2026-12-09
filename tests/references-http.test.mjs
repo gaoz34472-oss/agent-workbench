@@ -2,6 +2,20 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {createApp} from '../server.mjs';import {docx,pptx,pdf} from './reference-fixtures.mjs';import {exportRun,validateProject} from '../lib/workflow.mjs';
 import {ReferenceLibrary} from '../lib/references.mjs';
 const project={title:'资料测试',goal:'依据上传资料回答',criteria:'引用来源编号',mode:'pipeline',agents:[{name:'阅读者',role:'propose',provider:'deepseek',model:'fixture'}]};
+test('uploaded document becomes executed evidence from canonical run snapshots',async t=>{
+ const {upload,post,app,prompts}=await setup(t);
+ const reference=await(await upload('计划.docx',docx())).json();
+ const configured={...project,referenceFiles:[{id:reference.id,text:'伪造正文'}],executionTools:[{type:'file',title:'读取计划',referenceId:reference.id}]};
+ const response=await post('/api/projects',configured);assert.equal(response.status,200,await response.clone().text());const saved=await response.json();
+ const started=await post(`/api/projects/${saved.id}/run`);assert.equal(started.status,200);const run=await started.json();
+ while(app.engine.active.size)await new Promise(r=>setTimeout(r,10));
+ const completed=app.store.get('runs',run.id),record=completed.executions[0];assert.equal(record.status,'passed');
+ assert.equal(record.sources[0].sha256,reference.sha256);assert.match(record.output,/参考资料/);assert.doesNotMatch(record.output,/伪造正文/);
+ assert.match(JSON.stringify(prompts),/X-tool-1/);assert.match(JSON.stringify(prompts),/计划.docx/);
+ const invalid=await post('/api/projects',{...configured,referenceFiles:[]});assert.equal(invalid.status,400);
+ const changed=await post('/api/projects',{...saved,referenceFiles:[],executionTools:[]});assert.equal(changed.status,200);
+ assert.deepEqual(app.store.get('runs',run.id).executions[0],record);assert.equal(app.store.get('runs',run.id).project.referenceFiles[0].id,reference.id);
+});
 test('pasted reference text is rejected instead of silently truncated',()=>{assert.throws(()=>validateProject({...project,references:'x'.repeat(100001)}),/100,000/);});
 async function setup(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'references-')),prompts=[];const providers={cache:new Map([['deepseek',{models:[{id:'fixture'}]}]]),generate:async(a,input)=>{prompts.push(input);return {text:'R1 引用完成',usage:{totalTokens:1}};}};const app=createApp({dataDir:dir,providerService:providers});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));t.after(async()=>{while(app.engine.active.size)await new Promise(r=>setTimeout(r,10));await new Promise(r=>app.server.close(r));fs.rmSync(dir,{recursive:true,force:true});});const base=`http://127.0.0.1:${app.server.address().port}`,boot=await(await fetch(base+'/api/bootstrap')).json();const token=boot.token;const post=async(route,body)=>fetch(base+route,{method:'POST',headers:{'Content-Type':'application/json','X-Workbench-Token':token},body:JSON.stringify(body??{})});const upload=async(name,bytes,extra={})=>fetch(base+'/api/references',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Workbench-Token':token,'X-File-Name':encodeURIComponent(name),...extra},body:bytes});return {dir,app,base,token,post,upload,prompts};}
 test('file upload, folder path, reopened storage and original download preserve bytes',async t=>{

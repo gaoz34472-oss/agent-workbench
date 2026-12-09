@@ -53,24 +53,34 @@
         </section>
         <section class="card execution-card">
           <div class="card-heading"><div><h2>执行证据</h2></div></div>
-          <p class="muted">工作台按运行的配置快照执行下列工具并记录 X 编号，所选模型均可使用结果。保存配置会保存在本机，工具在运行时执行。</p>
-          <div class="file-row"><label class="file-button">上传工具输入文件<input id="input-files" type="file" accept=".txt,.md,.csv,.json" multiple></label><span id="input-files-count" class="muted"></span></div>
-          <p class="muted">UTF-8 文本（.txt、.md、.csv、.json），每个文件最多 100 KB，合计 250 KB。</p>
-          <ul id="input-files-list" class="input-files-list"></ul>
-          <div class="actions execution-presets" aria-label="添加执行工具">
-            <button class="secondary small" type="button" data-tool-preset="file">读取文件</button>
-            <button class="secondary small" type="button" data-tool-preset="fetch">获取公开资料</button>
-            <button class="secondary small" type="button" data-tool-preset="search">Crossref 学术书目</button>
-            <button class="secondary small" type="button" data-tool-preset="calculate">计算</button>
-            <button class="secondary small" type="button" data-tool-preset="assert">JSON 断言</button>
-            <button class="text-button" type="button" id="execution-example">加入示例文件和工具</button>
-          </div>
-          <label>工具配置 / JSON（最多 12 项）<textarea id="execution-tools" rows="6" spellcheck="false" aria-describedby="execution-tools-error" placeholder="[]"></textarea></label>
+          <p class="muted">添加网页或文件，运行时工作台会读取内容、记录来源和结果，供团队使用。添加地址不会访问网页，上传文件仅在本机提取文字；开始运行后才会调用模型。</p>
+          <label for="execution-url">公开网页地址</label>
+          <div class="execution-source-row"><input id="execution-url" type="text" inputmode="url" autocomplete="off" placeholder="粘贴 https:// 开头的公开网址" aria-describedby="execution-tools-error"><button type="button" class="secondary small" id="execution-url-add">添加网页</button></div>
+          <div class="file-row"><label class="file-button">上传文件并添加读取<input id="execution-file" type="file" accept=".docx,.pdf,.pptx,.txt,.md,.csv,.json" multiple aria-describedby="execution-file-note"></label></div>
+          <p class="muted" id="execution-file-note">支持 DOCX、PDF、PPTX、TXT、MD、CSV、JSON。与参考资料共用 10 个附件名额；每个文件最多 20 MiB、提取正文 80,000 字符，项目参考文字合计最多 100,000 字符。扫描件需先 OCR。文件以导入时的快照保存。</p>
+          <div id="execution-reference-row" class="hidden"><label for="execution-reference">使用已上传的参考文件</label><div class="execution-source-row"><select id="execution-reference"></select><button type="button" class="secondary small" id="execution-reference-add">添加读取</button></div></div>
+          <p id="execution-upload-status" class="reference-upload-status" role="status" aria-live="polite"></p>
+          <div id="execution-upload-results" aria-live="polite"></div>
           <p id="execution-tools-error" class="failure-detail hidden" role="status"></p>
-          <details><summary>配置字段说明</summary>
+          <p id="execution-source-count" class="muted"></p>
+          <div id="execution-sources-list" aria-label="已配置的执行来源"></div>
+          <p class="muted">移除仅取消读取，文件仍保留在参考资料中；删除附件请到参考资料区。</p>
+          <details id="execution-advanced"><summary>高级设置 <span>计算、书目检索、断言与原始配置</span></summary>
+            <p class="muted">已有工具配置会原样保留。需要调整查询或计算规则时，可在这里修改；普通网页和文件直接在上方添加即可。</p>
+            <div class="file-row"><label class="file-button">上传旧式文本输入<input id="input-files" type="file" accept=".txt,.md,.csv,.json" multiple></label><span id="input-files-count" class="muted"></span></div>
+            <p class="muted">兼容旧项目的 UTF-8 文本输入，每个文件最多 100 KB，合计 250 KB。</p>
+            <ul id="input-files-list" class="input-files-list"></ul>
+            <div class="actions execution-presets" aria-label="添加高级执行工具">
+              <button class="secondary small" type="button" data-tool-preset="file">读取旧式输入</button>
+              <button class="secondary small" type="button" data-tool-preset="search">Crossref 学术书目</button>
+              <button class="secondary small" type="button" data-tool-preset="calculate">计算</button>
+              <button class="secondary small" type="button" data-tool-preset="assert">JSON 断言</button>
+              <button class="text-button" type="button" id="execution-example">加入计算示例</button>
+            </div>
+            <label>原始工具配置 / JSON（最多 12 项）<textarea id="execution-tools" rows="6" spellcheck="false" aria-describedby="execution-tools-error" placeholder="[]"></textarea></label>
             <ul class="muted">
               <li>每项用 <code>title</code> 填标题，<code>type</code> 选工具。</li>
-              <li><code>file</code> 用 <code>fileId</code> 指定文件编号，可用 <code>query</code> 筛选匹配行。</li>
+              <li><code>file</code> 用 <code>referenceId</code> 指定已上传参考文件，或用 <code>fileId</code> 指定旧式输入编号，两者只能填写一个。可用 <code>query</code> 筛选匹配行。</li>
               <li><code>fetch</code> 用 <code>url</code> 指定公开 HTTPS 地址。<code>search</code> 用 <code>query</code> 查询 Crossref 学术书目。</li>
               <li><code>calculate</code> 用 <code>expression</code> 填算式，如 <code>40*18</code>。</li>
               <li><code>assert</code> 用 <code>target</code> 指定 <code>artifact</code>（成果原文须为 JSON）或文件编号。<code>checks</code> 中的每项用 <code>path</code> 指定字段（如 <code>summary.total</code>），<code>op</code> 选 <code>equals</code>、<code>contains</code> 或 <code>exists</code>。前两种操作需要 <code>expected</code>。</li>
@@ -131,7 +141,7 @@
   </details>
 </template>
 <dialog id="help-dialog"><div class="dialog-header"><h2>从一个项目开始</h2><button id="close-help" class="icon-button" aria-label="关闭">×</button></div><ol><li>在「账号连接」中检测 Codex / Claude Code / Gemini CLI，或保存 Gemini / DeepSeek API Key。</li><li>填写项目目标、验收要求，为每个角色选择模型并分配任务。</li><li>选择协作方式并开始。在运行记录中查看成果、评审和用量。</li><li>选择两个成果版本进行对照，或导出 Markdown / JSON 记录。</li></ol>
-<p>「执行证据」可配置读取文本、获取公开 HTTPS 资料、查询 Crossref 书目、计算及 JSON 断言。工具输入最多 5 个 UTF-8 文件，配置最多 12 项。用户提供的材料用 E 编号，工作台执行结果与 Codex 工具记录用 X 编号。</p>
+<p>「执行证据」可直接添加公开 HTTPS 网页地址，或上传 DOCX、PDF、PPTX、TXT、MD、CSV、JSON 文件，也可选用已有参考附件。文件与参考资料共用 10 个附件名额，执行来源最多 12 项。添加地址不会访问网页，上传仅在本地提取文字，开始运行后才会读取来源并调用模型。高级设置保留 Crossref 书目、计算、JSON 断言，以及旧项目的文本输入和原始配置。用户标注的材料用 E 编号，实际执行结果用 X 编号。</p>
 <p>开启任务规划后，规划者可分派最多 8 个子任务。独立只读任务可并行，写入按授权独占执行。Codex 的公开网页搜索可单独启用。</p>
 <p>在「运行记录」可用已保存团队创建固定任务对比实验。核对草稿和调用上限后再启动。固定规则与模型评审用于检查成果，最终质量由人工验收。</p>
 <p>失败续跑沿用原配置和已保存的原生会话，跳过成功步骤。实验中的暂停与续跑从实验面板管理。停止请求后，服务端可能仍有少量用量。</p></dialog>

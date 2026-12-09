@@ -17,7 +17,7 @@ Without npm, use the equivalent commands `node --test tests/*.test.mjs` and `nod
 
 Then check setup, diagnostics, startup, and shutdown from a clean extracted Windows folder, including a path with spaces. Verify the app and recorded demo in a browser. A fresh model run is separate from offline checks and needs authorization for the account/quota used.
 
-Keep the version consistent across package metadata, application UI, and release notes. For 0.6.0-rc.1, retain the release-candidate label. Report only checks actually performed; local tests do not establish a GitHub Actions result.
+Keep the version consistent across package metadata, application UI, and release notes. For 0.6.0-rc.2, retain the release-candidate label. Report only checks actually performed; local tests do not establish a GitHub Actions result.
 
 ## Build a separate package
 

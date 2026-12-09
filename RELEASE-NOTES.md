@@ -1,11 +1,28 @@
-# 0.6.0-rc.2 (local candidate / 本地候选版)
+# 0.6.0-rc.2 — Documents, folders and simpler evidence / 文档、文件夹与简化证据操作
 
-- Import DOCX, PDF, PPTX and text references; select folders and subfolders as local snapshots.
-- Preview extracted text with page/slide labels and notes; preserve original files and immutable run references.
-- Bound file sizes, text budgets, ZIP expansion, XML parsing and worker execution; no model request during extraction.
-- Bundled PDF.js / xmldom keep ZIP installation independent of npm, Python and Office.
+## English
 
-新增 Word/PDF/PPTX 与文本资料上传、本地文件夹批量导入、正文预览、原件下载和来源引用。文件夹内容变更后需手动重新导入。本次只更新本机版本，GitHub rc.1 及其历史演示保持不变。
+- Add execution evidence through a URL field or document upload. Source cards replace raw configuration in the ordinary workflow; advanced settings and technical record details are optional. Existing tool configurations remain compatible.
+- Import DOCX, PDF, PPTX, TXT, Markdown, CSV and JSON, or select a local folder including supported files in subfolders. Relative source paths are preserved.
+- Preview extracted text, download original files and cite R1, R2… sources. PDF pages and slide numbers/notes remain identifiable; saved runs retain their reference snapshots.
+- Extraction runs locally without a model request or cloud converter. Bundled PDF.js and xmldom keep installation independent of npm, Python and Office.
+- Limit each project to 10 attachments, each file to 20 MiB and extracted text to 80,000 characters per file. Pasted text plus formatted references must fit 100,000 characters; oversized content is rejected rather than truncated.
+- Bound ZIP expansion, XML parsing and isolated parser execution. On Windows, an operating-system job caps parser memory at 384 MiB, including native buffers; parsing has a 30-second deadline.
+
+Folder imports are snapshots, not automatic synchronization. Image-only PDFs need OCR, protected documents need decryption and old DOC/PPT files need conversion. Complex layouts, charts and formulas may not be fully represented. The existing two-model demo retains its original rc.1 provenance.
+
+## 简体中文
+
+- 执行证据改为填写网址或上传文档即可添加，普通操作显示资料卡片，高级配置和技术记录详情按需展开。已有工具配置保持兼容。
+- 支持 Word（DOCX）、PDF、PPTX、TXT、Markdown、CSV、JSON 上传，也可选择本地文件夹，递归导入支持的文件并保留相对路径。
+- 提供正文预览、原件下载和 R1、R2… 来源编号。PDF 页码、幻灯片编号与备注可追溯，历史任务保留当时的参考快照。
+- 文字提取在本机完成，不调用模型或云端转换服务；解析组件随包提供，无需另装 Python、Office 或 npm 依赖。
+- 每个项目最多 10 个附件、每个文件 20 MiB、每个文件提取正文 80,000 字符。粘贴文字、附件正文与来源标注合计最多 100,000 字符，超限会明确提示。
+- 增加压缩包展开、XML 与独立解析进程的限制。Windows 使用系统级 384 MiB 解析内存上限，单次解析最长 30 秒。
+
+文件夹保存导入时的快照，原文件修改后需重新导入。扫描件需先 OCR，加密文件需先解密，旧版 DOC/PPT 需先转换。复杂排版、图表及公式可能无法完整保留。原双模型演示保留 rc.1 的真实录制来源。
+
+**Upgrade / 升级：** Stop the service, back up and preserve the full private `.data/` folder, replace application files, then restart and refresh the browser. 停止旧版，备份并保留完整 `.data/`，替换程序文件后重新启动并刷新页面。
 
 ---
 

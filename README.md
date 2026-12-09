@@ -2,7 +2,7 @@
 
 ### Give each model a role. Keep the evidence.
 
-[简体中文](README.zh-CN.md) · [Download v0.6.0-rc.1](https://github.com/gaoz34472-oss/agent-workbench/releases/tag/v0.6.0-rc.1) · [Quick start](docs/quickstart.md) · [Real demo](docs/demos.md) · [MIT](LICENSE)
+[简体中文](README.zh-CN.md) · [Download v0.6.0-rc.2](https://github.com/gaoz34472-oss/agent-workbench/releases/tag/v0.6.0-rc.2) · [Quick start](docs/quickstart.md) · [Real demo](docs/demos.md) · [MIT](LICENSE)
 
 Bring **Codex, Gemini, Claude Code and DeepSeek** into one local workspace. Assign a proposer, an independent reviewer and a reviser. Define what counts as done, run checks, compare versions, and make the final acceptance decision yourself.
 
@@ -10,7 +10,7 @@ Bring **Codex, Gemini, Claude Code and DeepSeek** into one local workspace. Assi
 
 **Windows · Your provider accounts · No npm install · English & Chinese docs**
 
-> **Local candidate: v0.6.0-rc.2.** This checkout adds document and folder imports. The linked GitHub release is the earlier rc.1 package. The app UI is currently in Chinese. Windows is the maintained platform. Model availability and generation access depend on your own accounts. This is an independent project, not an official client of any provider.
+> **Release candidate: v0.6.0-rc.2.** Bring documents and local folders into your team’s shared reference materials. The app UI is currently in Chinese. Windows is the maintained platform. Model availability and generation access depend on your own accounts. This is an independent project, not an official client of any provider.
 
 ## Why use it?
 
@@ -18,6 +18,8 @@ Moving answers between chat windows makes it easy to lose the brief, the review 
 
 | You want to… | Workbench gives you… |
 | --- | --- |
+| Work from your own materials | DOCX, PDF, PPTX and text uploads; folder imports, source labels and extracted-text previews |
+| Add execution evidence without editing code | Paste a public HTTPS URL or upload a document; Workbench adds the corresponding read step |
 | Give different models different jobs | Per-role provider, model, instructions and supported reasoning settings |
 | Define what counts as done | Criterion-by-criterion reviews with evidence and unresolved issues |
 | Check more than a model's opinion | File snapshots, arithmetic, JSON assertions, public text retrieval and supported native tool logs |
@@ -26,6 +28,20 @@ Moving answers between chat windows makes it easy to lose the brief, the review 
 | Decide whether collaboration is worth it | Fixed-task comparisons; human acceptance recorded separately from model scores |
 
 Try it for a research brief with sources, a proposal checked against requirements, a calculation with explicit assertions, or a coding task reviewed through Codex. Choose the tools and permissions that fit the task.
+
+## Add reference files or a folder
+
+In **添加参考资料** (Reference materials), choose **上传参考文件** or **选择本地文件夹**. DOCX, PDF, PPTX, TXT, MD, CSV and JSON are supported. Folder selection includes supported files in subfolders and preserves their relative paths; hidden folders, node_modules and unsupported types are skipped.
+
+- Up to **10 files**, **20 MiB per file**, **80,000 extracted characters per file**, and **100,000 characters total** across pasted text and formatted file references. Choose a smaller subfolder when it exceeds the file limit. Oversized text is rejected, never silently truncated.
+- Preview the extracted text, review warnings, or download the original before running. PDF page numbers and slide numbers/notes are kept; Word keeps text/table content without inventing page numbers.
+- Import creates a **local snapshot**. Changes in the source folder require another explicit import. Removing a reference from a draft does not delete original uploads or historical runs.
+- Extraction makes no model calls and uses no cloud converter. On a run, the extracted text goes to the chosen models as **R1, R2…** references. Parsing is not fact verification.
+- Image-only PDFs need OCR first; mixed PDFs warn about pages without text. Password-protected files must be decrypted, and old DOC/PPT files converted to DOCX/PPTX. Images, charts, formulas and complex layouts may not be fully represented.
+
+Parsers and licenses are included; no Python, Office or npm install is needed. The original two-model demo remains the unchanged recording from v0.6.0-rc.1.
+
+To record a source read as execution evidence, use **执行证据**: enter a public HTTPS address, upload a file, or choose a reference already attached to the project. The app creates the read step automatically and displays a source card. Save the project and start a run to read the sources; inspect the resulting X records in run history. Calculations, assertions and raw configuration remain optional advanced controls. A successful read establishes what was retrieved, not whether its claims are true.
 
 ## See a real two-model run
 
@@ -47,7 +63,7 @@ This is a reproducible workflow example, not a claim that multiple agents always
 
 ## Start on Windows
 
-1. Download **AgentWorkbench-v0.6.0-rc.1-source.zip** from [Releases](https://github.com/gaoz34472-oss/agent-workbench/releases/tag/v0.6.0-rc.1), then extract the whole package to a writable folder.
+1. Download **AgentWorkbench-v0.6.0-rc.2-source.zip** from [Releases](https://github.com/gaoz34472-oss/agent-workbench/releases/tag/v0.6.0-rc.2), then extract the whole package to a writable folder.
 2. Double-click **Setup.cmd** to check the runtime and installation. If Node.js is missing, follow its instructions for the optional portable runtime download.
 3. Double-click **Start.cmd**. The default address is [http://127.0.0.1:4317](http://127.0.0.1:4317).
 4. Open the [recorded demo](http://127.0.0.1:4317/demo.html), or connect your own account in **账号连接** (Connections).
@@ -115,16 +131,3 @@ Useful contributions include reproducible benchmark cases, installation reports,
 [Report an issue](https://github.com/gaoz34472-oss/agent-workbench/issues) · [CI runs](https://github.com/gaoz34472-oss/agent-workbench/actions/workflows/test.yml) · [Contribute](CONTRIBUTING.md)
 
 Licensed under [MIT](LICENSE). Separately installed runtimes, provider clients, and services retain their own [licenses and terms](THIRD_PARTY_NOTICES.md).
-
-
-## Add reference files or a folder
-
-In **添加参考资料** (Reference materials), choose **上传文件** or **选择本地文件夹**. DOCX, PDF, PPTX, TXT, MD, CSV and JSON are supported. Folder selection includes supported files in subfolders and preserves their relative paths; hidden folders, program data folders and unsupported types are skipped.
-
-- Up to **10 files**, **20 MiB per file**, **80,000 extracted characters per file**, and **100,000 characters total** across pasted text and formatted file references. Choose a smaller subfolder when it exceeds the file limit. Oversized text is rejected, never silently truncated.
-- Preview the extracted text, review warnings, or download the original before running. PDF page numbers and slide numbers/notes are kept; Word keeps text/table content without inventing page numbers.
-- Import creates a **local snapshot**. Changes in the source folder require another explicit import. Removing a reference from a draft does not delete original uploads or historical runs.
-- Extraction makes no model calls and uses no cloud converter. On a run, the extracted text goes to the chosen models as **R1, R2…** references. Parsing is not fact verification.
-- Image-only PDFs need OCR first; mixed PDFs warn about pages without text. Password-protected files must be decrypted, and old DOC/PPT files converted to DOCX/PPTX. Images, charts, formulas and complex layouts may not be fully represented.
-
-Parsers and licenses are included; no Python, Office or npm install is needed. The original two-model demo remains the unchanged recording from v0.6.0-rc.1.
